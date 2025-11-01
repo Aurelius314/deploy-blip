@@ -54,13 +54,14 @@ class Blip2Qformer(Blip2Base):
         cross_attention_freq=2,
         embed_dim=256,
         max_txt_len=32,
+        eva_vit_checkpoint=None,
     ):
         super().__init__()
 
         self.tokenizer = self.init_tokenizer()
 
         self.visual_encoder, self.ln_vision = self.init_vision_encoder(
-            vit_model, img_size, drop_path_rate, use_grad_checkpoint, vit_precision
+            vit_model, img_size, drop_path_rate, use_grad_checkpoint, vit_precision, eva_vit_checkpoint=eva_vit_checkpoint
         )
         if freeze_vit:
             for name, param in self.visual_encoder.named_parameters():
@@ -510,6 +511,12 @@ class Blip2Qformer(Blip2Base):
         freeze_vit = cfg.get("freeze_vit", True)
 
         max_txt_len = cfg.get("max_txt_len", 32)
+        
+        # 获取 EVA ViT-G checkpoint 路径（从配置或环境变量）
+        eva_vit_checkpoint = cfg.get("eva_vit_checkpoint", None)
+        if eva_vit_checkpoint is None:
+            import os
+            eva_vit_checkpoint = os.environ.get("EVA_VIT_G_CHECKPOINT")
 
         model = cls(
             vit_model=vit_model,
@@ -521,6 +528,7 @@ class Blip2Qformer(Blip2Base):
             num_query_token=num_query_token,
             cross_attention_freq=cross_attention_freq,
             max_txt_len=max_txt_len,
+            eva_vit_checkpoint=eva_vit_checkpoint,
         )
         model.load_checkpoint_from_config(cfg)
 

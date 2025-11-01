@@ -6,6 +6,8 @@
 # https://github.com/facebookresearch/dino
 # --------------------------------------------------------'
 import math
+import os
+import logging
 from functools import partial
 
 import torch
@@ -425,7 +427,7 @@ def convert_weights_to_fp16(model: nn.Module):
     model.apply(_convert_weights_to_fp16)
     
     
-def create_eva_vit_g(img_size=224,drop_path_rate=0.4,use_checkpoint=False,precision="fp16"):
+def create_eva_vit_g(img_size=224,drop_path_rate=0.4,use_checkpoint=False,precision="fp16",checkpoint_path=None):
     model = VisionTransformer(
         img_size=img_size,
         patch_size=14,
@@ -439,10 +441,24 @@ def create_eva_vit_g(img_size=224,drop_path_rate=0.4,use_checkpoint=False,precis
         norm_layer=partial(nn.LayerNorm, eps=1e-6),
         use_checkpoint=use_checkpoint,
     )  
-    url = "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/eva_vit_g.pth"
-    cached_file = download_cached_file(
-        url, check_hash=False, progress=True
-    )
+    
+    # 优先使用本地路径，如果提供的话
+    if checkpoint_path is not None and os.path.isfile(checkpoint_path):
+        cached_file = checkpoint_path
+        logging.info(f"Loading EVA ViT-G from local path: {checkpoint_path}")
+    else:
+        # 检查环境变量
+        env_path = os.environ.get("EVA_VIT_G_CHECKPOINT")
+        if env_path and os.path.isfile(env_path):
+            cached_file = env_path
+            logging.info(f"Loading EVA ViT-G from environment variable: {env_path}")
+        else:
+            # 使用默认URL下载
+            url = "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/eva_vit_g.pth"
+            cached_file = download_cached_file(
+                url, check_hash=False, progress=True
+            )
+    
     state_dict = torch.load(cached_file, map_location="cpu")    
     interpolate_pos_embed(model,state_dict)
     

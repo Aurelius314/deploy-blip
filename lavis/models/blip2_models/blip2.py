@@ -61,7 +61,7 @@ class Blip2Base(BaseModel):
         return Qformer, query_tokens
 
     def init_vision_encoder(
-        self, model_name, img_size, drop_path_rate, use_grad_checkpoint, precision
+        self, model_name, img_size, drop_path_rate, use_grad_checkpoint, precision, eva_vit_checkpoint=None
     ):
         assert model_name in [
             "eva_clip_g",
@@ -70,7 +70,7 @@ class Blip2Base(BaseModel):
         ], "vit model must be eva_clip_g, eva2_clip_L or clip_L"
         if model_name == "eva_clip_g":
             visual_encoder = create_eva_vit_g(
-                img_size, drop_path_rate, use_grad_checkpoint, precision
+                img_size, drop_path_rate, use_grad_checkpoint, precision, checkpoint_path=eva_vit_checkpoint
             )
 #         elif model_name == "eva2_clip_L":
 #             visual_encoder = create_eva2_vit_L(

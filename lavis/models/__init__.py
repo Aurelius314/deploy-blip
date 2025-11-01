@@ -180,7 +180,7 @@ def load_preprocess(config):
     return vis_processors, txt_processors
 
 
-def load_model_and_preprocess(name, model_type, is_eval=False, device="cpu"):
+def load_model_and_preprocess(name, model_type, is_eval=False, device="cpu", checkpoint=None):
     """
     Load model and its related preprocessors.
 
@@ -193,6 +193,9 @@ def load_model_and_preprocess(name, model_type, is_eval=False, device="cpu"):
         model_type (str): type of the model.
         is_eval (bool): whether the model is in eval mode. Default: False.
         device (str): device to use. Default: "cpu".
+        checkpoint (str): path to local checkpoint file. Default: None.
+            If provided, will load weights from this local file instead of downloading.
+            Note that expecting the checkpoint to have the same keys in state_dict as the model.
 
     Returns:
         model (torch.nn.Module): model.
@@ -203,6 +206,10 @@ def load_model_and_preprocess(name, model_type, is_eval=False, device="cpu"):
 
     # load model
     model = model_cls.from_pretrained(model_type=model_type)
+
+    # load checkpoint if provided (this will override the weights from config)
+    if checkpoint is not None:
+        model.load_checkpoint(checkpoint)
 
     if is_eval:
         model.eval()
